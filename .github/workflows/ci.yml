@@ -1,0 +1,68 @@
+name: Pulse Board Exact 2 CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exact2-web:
+    name: Pulse Board Exact 2 (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+      - name: Cache Cargo & Exact 2 web tools
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            ~/.cache/exact
+          key: exact2-pulseboard-linux-exact2-final
+      - name: Setup Exact 2 & build Pulse Board
+        env:
+          EXACT_FEEDBACK: "0"
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch exact2-final https://github.com/expo/exact.git /tmp/exact2-sdk
+          cd /tmp/exact2-sdk
+          bun install --frozen-lockfile
+          rustup component add llvm-tools || true
+          export EXACT=/tmp/exact2-sdk
+
+          cd "$GITHUB_WORKSPACE/app"
+          mkdir -p .exact
+          ln -sfn "$EXACT" .exact/checkout
+
+          t_setup0=$(date +%s)
+          bun "$EXACT/scripts/exact.mjs" setup --platform web
+          t_setup1=$(date +%s)
+
+          t_web0=$(date +%s)
+          bun exact.mjs web-build --out /tmp/dist-pb2-cold
+          t_web1=$(date +%s)
+
+          t_webw0=$(date +%s)
+          bun exact.mjs web-build --out /tmp/dist-pb2-warm
+          t_webw1=$(date +%s)
+
+          t_test0=$(date +%s)
+          bun exact.mjs test web
+          t_test1=$(date +%s)
+
+          {
+            echo "### Pulse Board (Exact 2) Linux CI Timings"
+            echo "- Exact 2 setup --platform web: $((t_setup1 - t_setup0))s"
+            echo "- Web build (cold): $((t_web1 - t_web0))s"
+            echo "- Web build (warm): $((t_webw1 - t_webw0))s"
+            echo "- Contract web tests: $((t_test1 - t_test0))s"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,17 @@
+{
+  "name": "Pulse Board",
+  "short_name": "Pulse Board",
+  "id": "dev.disposabl.pulseboard.e2",
+  "start_url": "/",
+  "display": "standalone",
+  "app": {
+    "id": "dev.disposabl.pulseboard.e2",
+    "name": "Pulse Board"
+  },
+  "host": {
+    "ios": { "minimumOS": "17.0", "deviceFamily": ["iphone", "ipad"] },
+    "macos": { "minimumOS": "14.0", "window": { "width": 900, "height": 700 } },
+    "android": { "id": "dev.disposabl.pulseboard.e2" }
+  },
+  "version": "1.0.0"
+}
